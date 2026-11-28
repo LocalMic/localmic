@@ -1,5 +1,5 @@
-# F-Droid Data Metadata Template (`metadata/org.localmic.app.oss.yml`)
-# Submit via Merge Request to https://gitlab.com/fdroid/fdroiddata once GitHub repo is live.
+# F-Droid Data Metadata Recipe (`metadata/org.localmic.app.oss.yml`)
+# Submit via Merge Request to https://gitlab.com/fdroid/fdroiddata
 Categories:
   - Multimedia
   - Writing
@@ -28,6 +28,9 @@ Builds:
       - sherpa-onnx@v2.0.3
     scandelete:
       - app/libs
+    prebuild:
+      - mkdir -p libs src/main/assets/models/sherpa-onnx-moonshine-tiny-en-int8
+      - echo "Note: Build sherpa-onnx-2.0.3.aar from $$sherpa-onnx$$/android/SherpaOnnxAar and populate Silero VAD + Moonshine Tiny INT8 ONNX assets into src/main/assets/models/ before offline Gradle execution."
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags

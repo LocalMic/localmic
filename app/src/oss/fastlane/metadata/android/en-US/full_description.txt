@@ -1,0 +1,10 @@
+LocalMic is an all-day on-device Android speech capture, transcription, and routing utility built for privacy and battery longevity.
+
+* 100% On-Device Speech-to-Text: Capture meetings, lectures, field notes, and daily thoughts directly on your phone's processor using Silero VAD and offline sherpa-onnx neural models (Moonshine & Parakeet) or Android's built-in on-device speech recognizer - no cloud servers, no account sign-ups, and no monthly minute caps.
+* Three Smart Battery Modes: Switch seamlessly between Eco (ultra-low battery batch capture), Balanced (low-power on-device speech recognition), and Performance (high-accuracy offline neural models).
+* Transparent & Respectful Capture: User-initiated start via dashboard or Quick Settings tile, persistent active recording notification with one-tap Stop controls, zero phone permissions, and automatic pause during cellular or VoIP calls.
+* Local Workflow Routing: Append daily Markdown files directly to Obsidian or local SAF folders, retain VAD-trimmed Opus audio in your local Audio Vault, or dispatch idempotent JSON/audio webhooks straight to your own endpoints.
+
+Note on distributions:
+* The FOSS build (org.localmic.app.oss) unlocks every feature out of the box with zero proprietary libraries or billing dependencies.
+* The Google Play build (org.localmic.app) offers unlimited Free capture and transcription, with an optional Pro unlock to support ongoing development.

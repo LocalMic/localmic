@@ -25,7 +25,10 @@ Google Play requires both a written justification and a video link demonstrating
 > LocalMic is a user-initiated voice recorder and offline speech-to-text utility. Users explicitly tap Start Capture in the app or Quick Settings tile to record lectures, meetings, and personal voice notes while switching apps or locking their screen. Deferring or interrupting microphone capture would cause permanent loss of spoken audio. While recording, LocalMic displays a persistent foreground notification showing active mic status and a one-tap Stop button.
 
 ### 2.3 Required Demo Video Script (30-45 Seconds, Unlisted YouTube URL)
-Record directly on your Pixel 11 Pro (`Screen Recorder -> Show touches ON`) in portrait orientation with no edits or cuts:
+* **Live Unlisted YouTube Demo URL (Paste into Play Console FGS Form):** `https://youtu.be/f3K1QDfnW9Y` *(Shorts URL: `https://youtube.com/shorts/f3K1QDfnW9Y`)*
+* **Local Master Video File:** `build/release-dist/foreground_service_microphone_demo_40s.mp4`
+
+Recorded directly on Pixel 11 Pro (`Screen Recorder -> Show touches ON`) in portrait orientation with no edits or cuts:
 1. **0:00-0:08 (Onboarding & Consent):** Launch LocalMic fresh, check the prominent **Local-Only Audio Processing & Recording Consent** box, tap **Agree & Continue**, and grant Android's system `RECORD_AUDIO` and `POST_NOTIFICATIONS` prompts.
 2. **0:08-0:15 (User-Initiated Start):** On the main dashboard, tap **START CAPTURE** and speak clearly for 4 seconds so the live VAD waveform visibly reacts.
 3. **0:15-0:25 (Background Execution & Notification Proof):** Swipe home to exit the app, then pull down the Android notification shade to clearly show:

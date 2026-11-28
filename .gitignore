@@ -1,0 +1,20 @@
+# Android & Gradle
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Downloaded Native AARs & Unpacked ONNX Weights
+app/libs/*.aar
+app/libs/*.tmp
+app/src/main/assets/models/
+
+# Keystores & Secrets
+*.jks
+*.keystore
+play-signing.properties

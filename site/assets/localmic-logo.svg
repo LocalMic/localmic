@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="1024" height="1024">
+  <!-- Solid Blueprint Dark Canvas -->
+  <rect width="108" height="108" fill="#0D0F12" />
+
+  <!-- Orthogonal Calibration Grid -->
+  <path d="M18,0L18,108 M36,0L36,108 M54,0L54,108 M72,0L72,108 M90,0L90,108 M0,18L108,18 M0,36L108,36 M0,54L108,54 M0,72L108,72 M0,90L108,90"
+        fill="none" stroke="#1A202C" stroke-width="0.75" />
+
+  <!-- Subtle Outer Instrument Frame -->
+  <rect x="8" y="8" width="92" height="92" fill="none" stroke="#262B36" stroke-width="1" />
+
+  <!-- Blueprint Framing Brackets (#4C9AFF Signal Blue) -->
+  <path d="M24,33L24,22L35,22 M73,22L84,22L84,33 M24,75L24,86L35,86 M73,86L84,86L84,75"
+        fill="none" stroke="#4C9AFF" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter" />
+
+  <!-- Active Capture Telemetry Pip (#FF5630) -->
+  <circle cx="75" cy="30" r="3.6" fill="#FF5630" />
+
+  <!-- Condenser Capsule Body (#F3F5F8) -->
+  <rect x="45.5" y="31" width="17" height="29" rx="8.5" ry="8.5" fill="#F3F5F8" />
+
+  <!-- Capsule Acoustic Datum Slots -->
+  <path d="M48.5,41L59.5,41 M48.5,46L59.5,46 M48.5,51L59.5,51"
+        fill="none" stroke="#0D0F12" stroke-width="2.0" stroke-linecap="butt" />
+
+  <!-- Yoke Cradle & Datum Stand -->
+  <path d="M38.5,49.5v2.5c0,8.56 6.94,15.5 15.5,15.5s15.5,-6.94 15.5,-15.5v-2.5 M54,67.5v10.5 M44,78h20"
+        fill="none" stroke="#F3F5F8" stroke-width="3.4" stroke-linecap="square" />
+</svg>

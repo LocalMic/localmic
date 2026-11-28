@@ -1,9 +1,14 @@
+<p align="center">
+  <img src="site/assets/github-social-banner-1280x640.png" alt="LocalMic - All-day on-device Android voice capture & offline STT" width="100%">
+</p>
+
 # LocalMic (`org.localmic.app`)
 
 **All-day local Android voice capture, offline speech-to-text, and durable workflow routing.**  
 Zero cloud transcription fees. Zero user accounts. 100% on-device privacy.
 
 - **Website:** [https://localmic.org](https://localmic.org)
+- **Releases (FOSS APK):** [https://github.com/LocalMic/localmic/releases](https://github.com/LocalMic/localmic/releases)
 - **Privacy Policy:** [https://localmic.org/privacy](https://localmic.org/privacy)
 - **Target Android:** Android 13–16 (`minSdk = 33`, `targetSdk = 36`, `compileSdk = 37`)
 - **Open-Core Flavors:**

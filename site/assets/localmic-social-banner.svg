@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640">
+  <rect width="1280" height="640" fill="#0D0F12" />
+
+  <!-- Architectural Blueprint Grid (64px pitch) -->
+  <g stroke="#171C26" stroke-width="1">
+    <path d="M64,0V640 M128,0V640 M192,0V640 M256,0V640 M320,0V640 M384,0V640 M448,0V640 M512,0V640 M576,0V640 M640,0V640 M704,0V640 M768,0V640 M832,0V640 M896,0V640 M960,0V640 M1024,0V640 M1088,0V640 M1152,0V640 M1216,0V640" />
+    <path d="M0,64H1280 M0,128H1280 M0,192H1280 M0,256H1280 M0,320H1280 M0,384H1280 M0,448H1280 M0,512H1280 M0,576H1280" />
+  </g>
+
+  <!-- Outer Hairline Card -->
+  <rect x="48" y="48" width="1184" height="544" fill="#14171D" fill-opacity="0.88" stroke="#262B36" stroke-width="2" />
+
+  <!-- Left Schematic Emblem Panel -->
+  <g transform="translate(96, 148) scale(3.15)">
+    <rect x="0" y="0" width="108" height="108" fill="#0D0F12" stroke="#262B36" stroke-width="1" />
+    <path d="M24,33L24,22L35,22 M73,22L84,22L84,33 M24,75L24,86L35,86 M73,86L84,86L84,75"
+          fill="none" stroke="#4C9AFF" stroke-width="2.6" stroke-linecap="square" />
+    <circle cx="75" cy="30" r="3.6" fill="#FF5630" />
+    <rect x="45.5" y="31" width="17" height="29" rx="8.5" ry="8.5" fill="#F3F5F8" />
+    <path d="M48.5,41L59.5,41 M48.5,46L59.5,46 M48.5,51L59.5,51"
+          fill="none" stroke="#0D0F12" stroke-width="2.0" />
+    <path d="M38.5,49.5v2.5c0,8.56 6.94,15.5 15.5,15.5s15.5,-6.94 15.5,-15.5v-2.5 M54,67.5v10.5 M44,78h20"
+          fill="none" stroke="#F3F5F8" stroke-width="3.4" stroke-linecap="square" />
+  </g>
+
+  <!-- Right Typography & Telemetry Block -->
+  <g transform="translate(486, 178)">
+    <rect x="0" y="0" width="388" height="34" fill="#0D0F12" stroke="#262B36" stroke-width="1.5" />
+    <circle cx="18" cy="17" r="5" fill="#FF5630" />
+    <text x="34" y="22" fill="#4C9AFF" font-family="Menlo, Monaco, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="1.2">ORG.LOCALMIC.APP // SCHEMA V1</text>
+
+    <text x="0" y="102" fill="#F3F5F8" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5">LocalMic</text>
+    <text x="0" y="152" fill="#9AA4B2" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="27" font-weight="500">All-day on-device Android voice capture &amp; offline STT.</text>
+    <text x="0" y="190" fill="#9AA4B2" font-family="-apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif" font-size="27" font-weight="500">Zero cloud servers. 100% local privacy.</text>
+
+    <!-- Telemetry Strip -->
+    <g transform="translate(0, 236)">
+      <rect x="0" y="0" width="690" height="74" fill="#0D0F12" stroke="#262B36" stroke-width="1.5" />
+      <line x1="225" y1="0" x2="225" y2="74" stroke="#262B36" stroke-width="1.5" />
+      <line x1="465" y1="0" x2="465" y2="74" stroke="#262B36" stroke-width="1.5" />
+
+      <text x="18" y="26" fill="#9AA4B2" font-family="Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="1">CAPTURE / PRE-ROLL</text>
+      <text x="18" y="53" fill="#F3F5F8" font-family="Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700">16.0 kHz / 400 ms</text>
+
+      <text x="243" y="26" fill="#9AA4B2" font-family="Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="1">VAD + NEURAL ASR</text>
+      <text x="243" y="53" fill="#4C9AFF" font-family="Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700">Silero + sherpa-onnx</text>
+
+      <text x="483" y="26" fill="#9AA4B2" font-family="Menlo, Monaco, Consolas, monospace" font-size="12" letter-spacing="1">OPEN-CORE</text>
+      <text x="483" y="53" fill="#F3F5F8" font-family="Menlo, Monaco, Consolas, monospace" font-size="20" font-weight="700">Play &amp; FOSS APK</text>
+    </g>
+  </g>
+</svg>

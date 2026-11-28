@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="exports"
+        path="exports/" />
+    <cache-path
+        name="ephemeral_audio"
+        path="ephemeral_audio/" />
+    <files-path
+        name="audio_vault"
+        path="audio_vault/" />
+    <files-path
+        name="eco_queue"
+        path="eco_queue/" />
+</paths>

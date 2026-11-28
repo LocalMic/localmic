@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LocalMic</string>
+    <string name="notif_channel_capture_name">Voice Capture Engine</string>
+    <string name="notif_channel_capture_desc">Persistent microphone capture and conflict status telemetry</string>
+    <string name="notif_action_stop">STOP</string>
+    <string name="notif_title_idle">LocalMic - IDLE</string>
+    <string name="notif_title_listening">LocalMic - LISTENING (16.0 kHz)</string>
+    <string name="notif_title_recording">LocalMic - RECORDING SPEECH</string>
+    <string name="notif_title_paused_call">LocalMic - PAUSED (Active Call)</string>
+    <string name="notif_title_paused_conflict">LocalMic - PAUSED (Mic In Use)</string>
+    <string name="notif_title_paused_hw_mute">LocalMic - WARNING: Mic Muted</string>
+    <string name="notif_body_idle">Capture engine stopped</string>
+    <string name="notif_body_listening">Monitoring 16.0 kHz mono stream</string>
+    <string name="notif_body_recording">Capturing active speech utterance</string>
+    <string name="notif_body_paused_call">Suspended during call or VoIP; WakeLock released</string>
+    <string name="notif_body_paused_conflict">Another app took microphone priority; waiting to resume</string>
+    <string name="notif_body_paused_hw_mute">System microphone privacy switch is muted; unmute to resume</string>
+
+    <string name="notif_channel_bt_prompt_name">Bluetooth Headset Automation</string>
+    <string name="notif_channel_bt_prompt_desc">Actionable prompt to start LocalMic when a Bluetooth microphone connects</string>
+    <string name="notif_bt_prompt_title">Bluetooth Mic Ready</string>
+    <string name="notif_bt_prompt_body_default">Headset connected - tap to start voice capture</string>
+    <string name="notif_bt_prompt_body_device">%1$s connected - tap to start voice capture</string>
+    <string name="notif_action_start_localmic">START LOCALMIC</string>
+    <string name="share_transcript_chooser_title">Export LocalMic Transcript</string>
+    <string name="share_audio_chooser_title">Export Raw Vault Audio</string>
+</resources>

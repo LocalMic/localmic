@@ -1,0 +1,5 @@
+*.wav binary
+*.ogg binary
+*.jar binary
+*.aar binary
+*.onnx binary

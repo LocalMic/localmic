@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Locked v2.1 blueprint config advisories (do not alter libs.versions.toml / targetSdk=36 / mipmap-anydpi-v26) -->
+    <issue id="OldTargetApi" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion">
+        <ignore path="**/libs.versions.toml" />
+    </issue>
+    <issue id="GradleDependency">
+        <ignore path="**/libs.versions.toml" />
+    </issue>
+    <issue id="NewerVersionAvailable">
+        <ignore path="**/libs.versions.toml" />
+    </issue>
+    <issue id="ObsoleteSdkInt">
+        <ignore path="**/res/mipmap-anydpi-v26*" />
+    </issue>
+</lint>

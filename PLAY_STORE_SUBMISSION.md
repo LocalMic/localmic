@@ -1,10 +1,10 @@
 # LocalMic (`org.localmic.app`) — Google Play Store Submission Guide
 
 ## 1. Pre-Upload Verification Checklist
-- [ ] **Play Console Account Type:** Verified **Organization** account (bypasses the 14-day / 12-tester personal-account gate).
-- [ ] **Live Privacy Policy URL:** Publish `PRIVACY.md` as a static HTML page at `https://localmic.org/privacy` (must return HTTP `200`, no PDF, no login wall, no geo-block).
-- [ ] **Build Artifact:** Upload `app/build/outputs/bundle/playRelease/app-play-release.aab` built via `./gradlew bundlePlayRelease` (`targetSdk = 36`, signed with Play App Signing upload key).
-- [ ] **Manifest Audit:** Confirm `AndroidManifest.xml` in `playRelease` contains **NO** `READ_PHONE_STATE`, `PROCESS_OUTGOING_CALLS`, `CAPTURE_AUDIO_OUTPUT`, `SYSTEM_ALERT_WINDOW`, or `BIND_ACCESSIBILITY_SERVICE`.
+- [ ] **Play Console Account Type:** Verified **Organization** account (`LienLogic Data LLC` - bypasses the 14-day / 12-tester personal-account gate).
+- [x] **Live Privacy Policy URL:** Published `PRIVACY.md` as a static HTML page at `https://localmic.org/privacy` (verified HTTP `200`, Cloudflare TLS, no login wall).
+- [x] **Build Artifact:** Built & signed `app/build/outputs/bundle/playRelease/app-play-release.aab` via `./gradlew bundlePlayRelease` (`targetSdk = 36`, signed with 4096-bit RSA upload key `localmic_upload`, SHA-256 `3B:D7:19:F5:A6:57:B8:6D:15:44:3F:97:5F:39:47:50:E3:9F:A4:E7:32:99:AB:67:69:EB:55:24:76:6C:77:E9`; staged in `build/release-dist/`).
+- [x] **Manifest Audit:** Confirmed `AndroidManifest.xml` in `playRelease` contains **NO** `READ_PHONE_STATE`, `PROCESS_OUTGOING_CALLS`, `CAPTURE_AUDIO_OUTPUT`, `SYSTEM_ALERT_WINDOW`, or `BIND_ACCESSIBILITY_SERVICE`.
 - [ ] **Play Billing Products Active:** Create and activate SKUs in **Monetize -> Products** *before* uploading the `.aab` to Internal Testing so `BillingClient` resolves product details during review:
   - Subscription ID: `localmic_pro_sub` (Base plans: `monthly-499` at `$4.99/mo`, `annual-3900` at `$39.00/yr`)
   - One-time Product ID: `localmic_pro_lifetime` (`$59.00` non-consumable)

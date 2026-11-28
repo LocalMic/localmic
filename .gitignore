@@ -17,4 +17,9 @@ app/src/main/assets/models/
 # Keystores & Secrets
 *.jks
 *.keystore
+*.pem
 play-signing.properties
+signing/
+
+# Cloudflare Wrangler
+.wrangler/

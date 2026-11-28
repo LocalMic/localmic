@@ -1,5 +1,6 @@
 import java.net.URI
 import java.security.MessageDigest
+import java.util.Properties
 import org.gradle.api.DefaultTask
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
@@ -207,11 +208,52 @@ tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.con
 }
 
 // ============================================================================
+// Optional Release Signing (reads untracked play-signing.properties or env vars;
+// stays graceful when absent so F-Droid / FOSS CI can build unsigned APKs)
+// ============================================================================
+val releaseSigningProps = Properties().apply {
+    val propsFile = rootProject.file("play-signing.properties")
+    if (propsFile.isFile) {
+        propsFile.inputStream().use { load(it) }
+    }
+}
+
+fun signingValue(propKey: String, envKey: String): String? =
+    releaseSigningProps.getProperty(propKey)?.takeIf { it.isNotBlank() }
+        ?: System.getenv(envKey)?.takeIf { it.isNotBlank() }
+
+val configuredKeystorePath = signingValue("storeFile", "LOCALMIC_KEYSTORE_FILE")
+val configuredStorePassword = signingValue("storePassword", "LOCALMIC_KEYSTORE_PASSWORD")
+val configuredKeyAlias = signingValue("keyAlias", "LOCALMIC_KEY_ALIAS")
+val configuredKeyPassword = signingValue("keyPassword", "LOCALMIC_KEY_PASSWORD")
+val hasReleaseSigning = listOf(
+    configuredKeystorePath,
+    configuredStorePassword,
+    configuredKeyAlias,
+    configuredKeyPassword,
+).all { !it.isNullOrBlank() } && rootProject.file(configuredKeystorePath!!).isFile
+
+// ============================================================================
 // Android Configuration (AGP 9.5 + Built-in Kotlin + Open-Core Flavors)
 // ============================================================================
 android {
     namespace = "org.localmic.app"
     compileSdk = 37
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(configuredKeystorePath!!)
+                storePassword = configuredStorePassword
+                keyAlias = configuredKeyAlias
+                keyPassword = configuredKeyPassword
+                enableV1Signing = false
+                enableV2Signing = true
+                enableV3Signing = true
+                enableV4Signing = true
+            }
+        }
+    }
 
     defaultConfig {
         applicationId = "org.localmic.app"
@@ -261,6 +303,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

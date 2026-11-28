@@ -1,0 +1,5 @@
+Initial v0.1.0 release of LocalMic:
+- Foreground microphone capture engine with 400ms pre-roll Silero VAD and automatic call/camera conflict pause
+- Offline sherpa-onnx ASR (Moonshine Tiny/Base & Parakeet TDT 0.6B int8) + on-device speech pipe
+- Room SQLite + FTS4 instant search, inline audio Vault scrubber, and Model Lab benchmark runner
+- Durable Outbox routing for daily Markdown SAF folders, localmic.capture.v1 webhooks, and Android Intents

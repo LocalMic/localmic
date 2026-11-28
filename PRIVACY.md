@@ -2,7 +2,7 @@
 
 **Effective Date:** November 28, 2026  
 **Application:** LocalMic (`org.localmic.app` and `org.localmic.app.oss`)  
-**Developer:** [INSERT LEGAL ENTITY OR DEVELOPER NAME]  
+**Developer:** LienLogic Data LLC  
 **Privacy Contact:** privacy@localmic.org  
 
 ## 1. Core Local-First Guarantee
@@ -36,7 +36,7 @@ LocalMic is a general-audience productivity utility not directed at children und
 Recording conversations may require the consent of one or all participants depending on your local jurisdiction. Users are solely responsible for complying with applicable federal, state, and local recording and consent laws when operating LocalMic.
 
 ## 8. Contact Us
-For privacy questions or inquiries regarding LocalMic, contact **[INSERT LEGAL ENTITY OR DEVELOPER NAME]** at **privacy@localmic.org**.
+For privacy questions or inquiries regarding LocalMic, contact **LienLogic Data LLC** at **privacy@localmic.org**.
 
 ---
 

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Policy - LocalMic (org.localmic.app)</title>
+  <meta name="description" content="Privacy Policy for LocalMic (org.localmic.app and org.localmic.app.oss) by LienLogic Data LLC. 100% on-device speech detection and transcription.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://localmic.org/privacy">
+  <style>
+    :root {
+      --canvas: #0D0F12;
+      --surface: #14171D;
+      --hairline: #262B36;
+      --text-primary: #F3F5F8;
+      --text-secondary: #9AA4B2;
+      --signal-blue: #4C9AFF;
+      --active-red: #FF5630;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --canvas: #F7F8FA;
+        --surface: #FFFFFF;
+        --hairline: #D8DCE6;
+        --text-primary: #11151C;
+        --text-secondary: #4B5565;
+        --signal-blue: #0052CC;
+        --active-red: #D9381E;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: var(--sans);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--signal-blue); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      border: 1px solid var(--hairline);
+      padding: 1px 5px;
+      border-radius: 2px;
+      background: var(--canvas);
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      padding: 12px 16px;
+      border-radius: 2px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 0.92rem;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+    }
+    .pip {
+      width: 8px;
+      height: 8px;
+      background: var(--active-red);
+      border-radius: 1px;
+      display: inline-block;
+    }
+    .nav {
+      display: flex;
+      gap: 16px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+    main {
+      border: 1px solid var(--hairline);
+      background: var(--surface);
+      padding: 32px 28px;
+      border-radius: 2px;
+    }
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(1.6rem, 3vw, 2.1rem);
+      line-height: 1.25;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      border-top: 1px solid var(--hairline);
+      border-left: 1px solid var(--hairline);
+      margin-bottom: 28px;
+    }
+    .meta-cell {
+      border-right: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      padding: 10px 12px;
+    }
+    .meta-label {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .meta-val {
+      font-family: var(--mono);
+      font-size: 0.86rem;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    h2 {
+      margin: 28px 0 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--hairline);
+      font-size: 1.12rem;
+      font-family: var(--mono);
+    }
+    p, li {
+      color: var(--text-primary);
+      font-size: 0.98rem;
+    }
+    ul, ol {
+      padding-left: 22px;
+    }
+    li {
+      margin-bottom: 8px;
+    }
+    strong {
+      color: var(--text-primary);
+    }
+    .consent-box {
+      margin-top: 24px;
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      padding: 16px 18px;
+      border-radius: 2px;
+    }
+    .consent-box .label {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--signal-blue);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    footer {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="/"><span class="pip"></span> LOCALMIC // PRIVACY POLICY</a>
+      <nav class="nav">
+        <a href="/">HOME</a>
+        <a href="/privacy">PRIVACY</a>
+        <a href="mailto:privacy@localmic.org">PRIVACY@LOCALMIC.ORG</a>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Privacy Policy for LocalMic</h1>
+
+      <div class="meta-grid">
+        <div class="meta-cell">
+          <div class="meta-label">Effective Date</div>
+          <div class="meta-val">2026-11-28</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Applications</div>
+          <div class="meta-val">org.localmic.app &amp; .oss</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Developer</div>
+          <div class="meta-val">LienLogic Data LLC</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Privacy Contact</div>
+          <div class="meta-val"><a href="mailto:privacy@localmic.org">privacy@localmic.org</a></div>
+        </div>
+      </div>
+
+      <h2>1. Core Local-First Guarantee</h2>
+      <p>
+        LocalMic is an on-device voice capture and transcription application.
+        <strong>We do not operate cloud transcription servers, user accounts, analytics trackers, or advertising SDKs.</strong>
+        We never collect, upload, store, sell, or have access to your microphone audio, voice recordings, or transcripts on developer-controlled servers.
+      </p>
+
+      <h2>2. Permissions &amp; Data Processed On-Device</h2>
+      <ul>
+        <li>
+          <strong>Microphone Audio (<code>android.permission.RECORD_AUDIO</code> &amp; <code>FOREGROUND_SERVICE_MICROPHONE</code>):</strong>
+          LocalMic accesses your device microphone (or connected Bluetooth headset) only when you explicitly start a capture session via the app interface, Quick Settings tile, or notification action. While active, Android displays a persistent foreground notification with a one-tap <strong>Stop</strong> button.
+        </li>
+        <li>
+          <strong>Local Speech-to-Text Processing:</strong>
+          Audio is processed locally on your device in RAM and local app storage using embedded speech-activity detection (Silero VAD) and offline speech recognition models (<code>sherpa-onnx</code> or Android’s built-in on-device speech recognizer).
+        </li>
+        <li>
+          <strong>No Call Recording:</strong>
+          LocalMic does not record cellular phone calls or VoIP calls and automatically pauses microphone capture whenever another call or camera app claims audio priority.
+        </li>
+      </ul>
+
+      <h2>3. Data Storage, Retention, and Deletion Controls</h2>
+      <p>All transcripts and optional audio files remain strictly on your device unless you configure an external destination:</p>
+      <ul>
+        <li>
+          <strong>Free Tier (Ephemeral Audio):</strong>
+          Temporary speech audio buffers are deleted from local cache immediately after on-device transcription completes. Only text transcripts are stored in your local SQLite database.
+        </li>
+        <li>
+          <strong>Pro Audio Vault (Optional Local Retention):</strong>
+          If you enable the Raw Audio Vault, VAD-trimmed <code>.ogg</code> or <code>.wav</code> clips are stored exclusively in private app storage on your device according to your chosen retention window (<code>7 days</code>, <code>30 days</code>, <code>90 days</code>, or custom storage cap) and automatically pruned thereafter.
+        </li>
+        <li>
+          <strong>How to Delete Your Data:</strong>
+          Because we hold zero data on external servers, you have immediate 100% deletion control on your device at any time by:
+          <ol>
+            <li>Deleting individual transcripts or audio clips inside LocalMic,</li>
+            <li>Tapping <strong>Settings &rarr; Clear All Transcripts &amp; Audio Vault</strong> inside LocalMic, or</li>
+            <li>Uninstalling LocalMic or clearing App Storage in Android Settings.</li>
+          </ol>
+        </li>
+      </ul>
+
+      <h2>4. User-Configured Outbound Routing (Optional)</h2>
+      <p>
+        If you configure optional routing features - such as appending Markdown files to a local folder (<code>ACTION_OPEN_DOCUMENT_TREE</code>), sending transcripts to an Android app via Intent, or posting JSON/audio payloads to a user-supplied Webhook or custom local/Tailscale server - data is transmitted <strong>directly from your device to the endpoint you specify</strong> (over HTTPS where configured). Developer servers never act as an intermediary. Anything sent to a third-party service (such as Zapier, Make, Slack, or Notion) is governed by that service’s privacy policy.
+      </p>
+
+      <h2>5. Third-Party SDKs &amp; Distribution Channels</h2>
+      <ul>
+        <li>
+          <strong>FOSS Build (<code>org.localmic.app.oss</code>):</strong>
+          Contains zero proprietary or third-party network SDKs. Network access (<code>INTERNET</code>) is used solely when you manually download open-source speech models from GitHub/Hugging Face or configure your own outbound webhooks.
+        </li>
+        <li>
+          <strong>Google Play Store Build (<code>org.localmic.app</code>):</strong>
+          Includes the official <strong>Google Play Billing Library</strong> (<code>com.android.billingclient</code>) solely to process and verify optional Pro subscriptions or one-time unlocks on-device through Google Play. Payment details are handled directly by Google Play under the <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google Privacy Policy</a>; we never receive your credit card or billing address.
+        </li>
+      </ul>
+
+      <h2>6. Children’s Privacy</h2>
+      <p>
+        LocalMic is a general-audience productivity utility not directed at children under 13, and we do not knowingly collect personal information from anyone, including children.
+      </p>
+
+      <h2>7. Recording Law Responsibility</h2>
+      <p>
+        Recording conversations may require the consent of one or all participants depending on your local jurisdiction. Users are solely responsible for complying with applicable federal, state, and local recording and consent laws when operating LocalMic.
+      </p>
+
+      <h2>8. Contact Us</h2>
+      <p>
+        For privacy questions or inquiries regarding LocalMic, contact <strong>LienLogic Data LLC</strong> at <a href="mailto:privacy@localmic.org"><strong>privacy@localmic.org</strong></a>.
+      </p>
+
+      <div class="consent-box">
+        <div class="label">In-App First-Launch Prominent Consent Disclosure</div>
+        <p style="margin:0;">
+          <strong>Local-Only Audio Processing &amp; Recording Consent:</strong>
+          LocalMic captures microphone audio in the background only when you start a session, displaying a persistent notification while active. All speech detection and transcription happen locally on your device - no audio or text is ever sent to LocalMic servers. You are responsible for obtaining any required consent from others before recording conversations in your jurisdiction.
+        </p>
+      </div>
+    </main>
+
+    <footer>
+      <div>&copy; 2026 LienLogic Data LLC</div>
+      <div><a href="/">localmic.org</a> &bull; <a href="https://localmic.org/privacy">https://localmic.org/privacy</a></div>
+    </footer>
+  </div>
+</body>
+</html>

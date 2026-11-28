@@ -1,0 +1,8 @@
+name = "localmic"
+compatibility_date = "2026-11-27"
+assets = { directory = "./site", html_handling = "drop-trailing-slash", not_found_handling = "404-page" }
+
+routes = [
+  { pattern = "localmic.org", custom_domain = true },
+  { pattern = "www.localmic.org", custom_domain = true }
+]

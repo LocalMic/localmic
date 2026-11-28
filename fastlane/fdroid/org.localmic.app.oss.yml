@@ -1,0 +1,35 @@
+# F-Droid Data Metadata Template (`metadata/org.localmic.app.oss.yml`)
+# Submit via Merge Request to https://gitlab.com/fdroid/fdroiddata once GitHub repo is live.
+Categories:
+  - Multimedia
+  - Writing
+  - Reading
+License: Apache-2.0
+AuthorName: LienLogic Data LLC
+AuthorEmail: privacy@localmic.org
+WebSite: https://localmic.org
+SourceCode: https://github.com/localmic/localmic
+IssueTracker: https://github.com/localmic/localmic/issues
+Changelog: https://github.com/localmic/localmic/releases
+
+AutoName: LocalMic
+
+RepoType: git
+Repo: https://github.com/localmic/localmic.git
+
+Builds:
+  - versionName: 0.1.0-oss
+    versionCode: 1
+    commit: v0.1.0
+    subdir: app
+    gradle:
+      - oss
+    srclibs:
+      - sherpa-onnx@v2.0.3
+    scandelete:
+      - app/libs
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 0.1.0-oss
+CurrentVersionCode: 1

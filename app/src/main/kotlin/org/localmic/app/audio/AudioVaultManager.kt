@@ -78,6 +78,8 @@ class AudioVaultManager(
     val ephemeralCacheDir: File = File(cacheRootDir, EPHEMERAL_DIR_NAME)
     val vaultDir: File = File(filesRootDir, VAULT_DIR_NAME)
 
+    internal fun nowEpochMs(): Long = clockEpochMs()
+
     fun createEphemeralChunkFile(
         utteranceId: String,
         extension: String = VaultAudioFormat.OGG_OPUS.extension,
@@ -131,16 +133,17 @@ class AudioVaultManager(
         val targetFormat = policy.preferredFormat
         val destFile = File(vaultDir, "$safeId.${targetFormat.extension}")
 
-        val canReuseStaged = stagedCacheFile != null &&
-            stagedCacheFile.isFile &&
-            stagedCacheFile.length() > 0L &&
-            stagedCacheFile.extension.equals(targetFormat.extension, ignoreCase = true)
+        val reusableStaged = stagedCacheFile?.takeIf { candidate ->
+            candidate.isFile &&
+                candidate.length() > 0L &&
+                candidate.extension.equals(targetFormat.extension, ignoreCase = true)
+        }
 
-        if (canReuseStaged && stagedCacheFile != null) {
+        if (reusableStaged != null) {
             if (destFile.exists()) destFile.delete()
-            if (!stagedCacheFile.renameTo(destFile)) {
-                stagedCacheFile.copyTo(destFile, overwrite = true)
-                purgeFileQuietly(stagedCacheFile)
+            if (!reusableStaged.renameTo(destFile)) {
+                reusableStaged.copyTo(destFile, overwrite = true)
+                purgeFileQuietly(reusableStaged)
             }
         } else {
             requireNotNull(pcm16k) {

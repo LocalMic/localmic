@@ -114,6 +114,12 @@ interface TranscriptDao {
     @Query("SELECT * FROM transcripts WHERE audioVaultPath IS NOT NULL ORDER BY createdAtEpochMs DESC, id DESC")
     fun observeVaultItems(): Flow<List<TranscriptEntity>>
 
+    @Query("SELECT * FROM transcripts WHERE audioVaultPath IS NOT NULL")
+    suspend fun listVaultLinkedItems(): List<TranscriptEntity>
+
+    @Query("UPDATE transcripts SET audioVaultPath = NULL, audioFormat = NULL, audioBytes = NULL WHERE id = :id")
+    suspend fun clearVaultAudioReference(id: String)
+
     @Query(
         """
         SELECT transcripts.* FROM transcripts

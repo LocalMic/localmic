@@ -7,6 +7,7 @@ import android.content.Context
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import org.localmic.app.asr.AsrEngineActor
 import org.localmic.app.asr.ModelManager
 import org.localmic.app.audio.AudioVaultManager
@@ -113,6 +114,9 @@ class LocalMicApplication : Application() {
         BluetoothConnectPromptMonitor.ensureNotificationChannel(this)
         bluetoothConnectPromptMonitor.register()
         outboxReconnectMonitor.register()
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching { entitlementRepository.refreshEntitlements() }
+        }
         runCatching {
             AudioRetentionWorker.schedulePeriodic(this)
         }

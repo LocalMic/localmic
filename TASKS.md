@@ -32,6 +32,6 @@
 - [x] **Verification Gate 4:** Airplane-mode test queues webhook jobs in `OutboxJobEntity` and flushes them in chronological order with idempotency UUIDs once Wi-Fi reconnects.
 
 ## Phase 5: Open-Core Billing Split & Play Store Compliance Package
-- [ ] Implement `OssEntitlementRepository` (`src/oss`) and `PlayBillingEntitlementRepository` (`src/play`, Google Play Billing v9.1.0 monthly/annual/lifetime SKUs).
-- [ ] Verify `AudioRetentionWorker.kt` sweeps orphaned ephemeral cache files hourly and enforces Pro Vault storage caps.
-- [ ] Validate `./gradlew assembleOssRelease` (zero proprietary blobs) and `./gradlew bundlePlayRelease` (`targetSdk = 36` compliant), then capture the 40-second Play Console `FOREGROUND_SERVICE_MICROPHONE` demo video.
+- [x] Implement `OssEntitlementRepository` (`src/oss`) and `PlayBillingEntitlementRepository` (`src/play`, Google Play Billing v9.1.0 monthly/annual/lifetime SKUs).
+- [x] Verify `AudioRetentionWorker.kt` sweeps orphaned ephemeral cache files hourly and enforces Pro Vault storage caps.
+- [x] Validate `./gradlew assembleOssRelease` (zero proprietary blobs) and `./gradlew bundlePlayRelease` (`targetSdk = 36` compliant), then capture the 40-second Play Console `FOREGROUND_SERVICE_MICROPHONE` demo video.

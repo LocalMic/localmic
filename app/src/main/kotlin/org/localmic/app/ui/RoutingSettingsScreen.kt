@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import org.localmic.app.audio.VaultAudioFormat
 import org.localmic.app.audio.VaultRetentionTtl
+import org.localmic.app.billing.BillingActionStatus
 import org.localmic.app.billing.EntitlementState
+import org.localmic.app.billing.ProPlanSku
 import org.localmic.app.data.AppPreferences
 import org.localmic.app.data.OutboxJobEntity
 import org.localmic.app.data.UuidV7
@@ -90,6 +92,8 @@ fun RoutingSettingsScreen(
     onSendTestWebhook: () -> Unit,
     onSendTestRemoteAsr: () -> Unit,
     onSendTestBroadcast: () -> Unit,
+    onPurchasePlan: (ProPlanSku) -> Unit = {},
+    onRestorePurchases: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val colors = BlueprintTheme.colors
@@ -217,15 +221,22 @@ fun RoutingSettingsScreen(
             }
         }
 
-        // Pro Paywall Notice (only shown on Play Free Tier)
+        // Pro Paywall Notice (only shown on Play Free Tier / locked state)
         if (!proUnlocked) {
             item(key = "pro_paywall_banner") {
+                val monthlyOffer = entitlement.availablePlans.firstOrNull { it.plan == ProPlanSku.MONTHLY }
+                val annualOffer = entitlement.availablePlans.firstOrNull { it.plan == ProPlanSku.ANNUAL }
+                val lifetimeOffer = entitlement.availablePlans.firstOrNull { it.plan == ProPlanSku.LIFETIME }
+                val isBillingBusy = entitlement.billingStatus == BillingActionStatus.CONNECTING ||
+                    entitlement.billingStatus == BillingActionStatus.PURCHASING ||
+                    entitlement.billingStatus == BillingActionStatus.RESTORING
+
                 BlueprintPanel(borderColor = colors.pausedAmber) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -237,7 +248,14 @@ fun RoutingSettingsScreen(
                                 style = typography.monoTitle.copy(color = colors.pausedAmber),
                             )
                             BlueprintStatusBadge(
-                                label = "LOCKED",
+                                label = when (entitlement.billingStatus) {
+                                    BillingActionStatus.PURCHASING -> "PENDING"
+                                    BillingActionStatus.RESTORING -> "RESTORING"
+                                    BillingActionStatus.CANCELED -> "CANCELED"
+                                    BillingActionStatus.UNAVAILABLE -> "OFFLINE"
+                                    BillingActionStatus.ERROR -> "ERROR"
+                                    else -> "LOCKED"
+                                },
                                 accentColor = colors.pausedAmber,
                             )
                         }
@@ -245,6 +263,60 @@ fun RoutingSettingsScreen(
                             text = "Unlock Raw Audio Vault, SAF Markdown auto-append, localmic.capture.v1 Outbox Webhooks, Remote Whisper LAN offload, and Prefix Command Routing ($4.99/mo · $39/yr · $59 Lifetime - zero cloud lock-in).",
                             style = typography.transcriptSmall,
                         )
+
+                        BlueprintHairlineDivider()
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            BlueprintButton(
+                                label = "[${monthlyOffer?.formattedPrice ?: ProPlanSku.MONTHLY.defaultPriceLabel}]",
+                                onClick = { onPurchasePlan(ProPlanSku.MONTHLY) },
+                                enabled = !isBillingBusy,
+                                accentColor = colors.signalBlue,
+                                modifier = Modifier.weight(1f),
+                                testTag = "btn_buy_pro_monthly",
+                            )
+                            BlueprintButton(
+                                label = "[${annualOffer?.formattedPrice ?: ProPlanSku.ANNUAL.defaultPriceLabel}]",
+                                onClick = { onPurchasePlan(ProPlanSku.ANNUAL) },
+                                enabled = !isBillingBusy,
+                                accentColor = colors.signalBlue,
+                                modifier = Modifier.weight(1f),
+                                testTag = "btn_buy_pro_annual",
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            BlueprintButton(
+                                label = "[${lifetimeOffer?.formattedPrice ?: ProPlanSku.LIFETIME.defaultPriceLabel}]",
+                                onClick = { onPurchasePlan(ProPlanSku.LIFETIME) },
+                                enabled = !isBillingBusy,
+                                accentColor = colors.pausedAmber,
+                                modifier = Modifier.weight(1f),
+                                testTag = "btn_buy_pro_lifetime",
+                            )
+                            BlueprintButton(
+                                label = "[RESTORE PURCHASES]",
+                                onClick = onRestorePurchases,
+                                enabled = !isBillingBusy,
+                                accentColor = colors.inkSecondary,
+                                modifier = Modifier.weight(1f),
+                                testTag = "btn_restore_pro_purchases",
+                            )
+                        }
+
+                        if (!entitlement.statusMessage.isNullOrBlank()) {
+                            Text(
+                                text = "BILLING // ${entitlement.statusMessage}",
+                                style = typography.monoSmall.copy(color = colors.pausedAmber),
+                                modifier = Modifier.testTag("txt_billing_status_message"),
+                            )
+                        }
                     }
                 }
             }

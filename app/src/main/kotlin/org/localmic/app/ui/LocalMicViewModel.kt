@@ -1,5 +1,6 @@
 package org.localmic.app.ui
 
+import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -35,7 +36,9 @@ import org.localmic.app.audio.MicSourcePolicy
 import org.localmic.app.audio.VaultAudioFormat
 import org.localmic.app.audio.VaultRetentionTtl
 import org.localmic.app.billing.EntitlementState
+import org.localmic.app.billing.ProPlanSku
 import org.localmic.app.data.AppPreferences
+import org.localmic.app.data.AudioRetentionWorker
 import org.localmic.app.data.BenchmarkRunEntity
 import org.localmic.app.data.BlueprintThemeMode
 import org.localmic.app.data.EcoDrainWorker
@@ -439,13 +442,33 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
         maxGb: Int,
         format: VaultAudioFormat,
     ) {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             preferencesRepository.setVaultSettings(
                 vaultEnabled = enabled,
                 retentionTtl = ttl,
                 maxStorageGb = maxGb,
                 audioFormat = format,
             )
+            runCatching {
+                AudioRetentionWorker.executeRetentionSweep(app)
+            }
+            AudioRetentionWorker.enqueueImmediateSweep(app)
+        }
+    }
+
+    fun purchaseProPlan(activity: Activity, plan: ProPlanSku) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                entitlementRepository.purchasePlan(activity, plan)
+            }
+        }
+    }
+
+    fun restoreProPurchases() {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                entitlementRepository.restorePurchases()
+            }
         }
     }
 

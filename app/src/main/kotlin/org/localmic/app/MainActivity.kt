@@ -1,6 +1,7 @@
 package org.localmic.app
 
 import android.Manifest
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -375,6 +376,12 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
                         onSendTestWebhook = { viewModel.sendTestWebhookUtterance() },
                         onSendTestRemoteAsr = { viewModel.sendTestRemoteAsrUtterance() },
                         onSendTestBroadcast = { viewModel.sendTestBroadcastUtterance() },
+                        onPurchasePlan = { plan ->
+                            (context as? Activity)?.let { act ->
+                                viewModel.purchaseProPlan(act, plan)
+                            }
+                        },
+                        onRestorePurchases = { viewModel.restoreProPurchases() },
                     )
                 }
             }

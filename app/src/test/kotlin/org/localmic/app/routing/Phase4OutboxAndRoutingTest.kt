@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import org.localmic.app.asr.RemoteWhisperTranscriber
 import org.localmic.app.asr.Transcriber
 import org.localmic.app.asr.TranscriptResult
-import org.localmic.app.billing.OssEntitlementRepository
+import org.localmic.app.billing.StaticEntitlementRepository
 import org.localmic.app.data.AppPreferences
 import org.localmic.app.data.CaptureDatabase
 import org.localmic.app.data.TranscriptEntity
@@ -284,7 +284,7 @@ class Phase4OutboxAndRoutingTest {
         )
 
         try {
-            val proEntitlement = OssEntitlementRepository(unlockedByDefault = true)
+            val proEntitlement = StaticEntitlementRepository(isProUnlocked = true)
             val proEngine = RoutingEngine(
                 context = context,
                 transcriptDao = database.transcriptDao(),
@@ -323,7 +323,7 @@ class Phase4OutboxAndRoutingTest {
             assertEquals("note", capturedIntents[0].getStringExtra(RoutingEngine.EXTRA_PREFIX_TAG))
 
             // Free tier must gate Pro routing features cleanly
-            val freeEntitlement = OssEntitlementRepository(unlockedByDefault = false)
+            val freeEntitlement = StaticEntitlementRepository(isProUnlocked = false)
             val freeEngine = RoutingEngine(
                 context = context,
                 transcriptDao = database.transcriptDao(),
@@ -372,7 +372,7 @@ class Phase4OutboxAndRoutingTest {
             context = context,
             transcriptDao = database.transcriptDao(),
             outboxJobDao = database.outboxJobDao(),
-            entitlementRepository = OssEntitlementRepository(unlockedByDefault = true),
+            entitlementRepository = StaticEntitlementRepository(isProUnlocked = true),
             markdownDestination = MarkdownFolderDestination(context),
             webhookDestination = WebhookDestination(),
             networkChecker = { isOnline.get() },

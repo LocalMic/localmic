@@ -1,14 +1,17 @@
 package org.localmic.app.data
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -17,13 +20,16 @@ import kotlinx.coroutines.withContext
 import org.localmic.app.LocalMicApplication
 import org.localmic.app.asr.CaptureMode
 import org.localmic.app.asr.ModelManager
+import org.localmic.app.asr.RemoteWhisperTranscriber
 import org.localmic.app.asr.SherpaOfflineTranscriber
 import org.localmic.app.audio.AudioChunkDecoder
 import org.localmic.app.audio.CaptureForegroundService
 import org.localmic.app.audio.CommittedUtteranceAudio
+import org.localmic.app.billing.ProFeature
 
 /**
- * Drains queued `ECO` mode `.ogg` chunks into transcripts when charging (or on manual trigger).
+ * Drains queued `ECO` mode `.ogg` chunks into transcripts when charging (or on manual trigger)
+ * and dispatches resulting utterances through [org.localmic.app.routing.RoutingEngine].
  */
 class EcoDrainWorker(
     appContext: Context,
@@ -33,7 +39,6 @@ class EcoDrainWorker(
     override suspend fun doWork(): Result = withContext(Dispatchers.Default) {
         val app = applicationContext as? LocalMicApplication ?: return@withContext Result.success()
         val pendingDao = app.database.pendingChunkDao()
-        val transcriptDao = app.database.transcriptDao()
 
         val queued = pendingDao.listOldestFirst()
         if (queued.isEmpty()) {
@@ -50,11 +55,24 @@ class EcoDrainWorker(
         } ?: ModelManager.MODEL_MOONSHINE_TINY_EN
 
         val decoder = AudioChunkDecoder()
-        val transcriber = SherpaOfflineTranscriber(
+        val localTranscriber = SherpaOfflineTranscriber(
             engineActor = app.asrEngineActor,
             modelManager = app.modelManager,
             modelId = resolvedModelId,
         )
+        val transcriber = if (prefs.remoteAsrEnabled &&
+            prefs.remoteAsrUrl.isNotBlank() &&
+            app.entitlementRepository.hasFeature(ProFeature.OUTBOX_WEBHOOKS)
+        ) {
+            RemoteWhisperTranscriber(
+                endpointUrl = prefs.remoteAsrUrl,
+                apiKey = prefs.remoteAsrApiKey,
+                remoteModelName = prefs.remoteAsrModel,
+                fallbackTranscriber = localTranscriber,
+            )
+        } else {
+            localTranscriber
+        }
 
         var shouldRetryLater = false
 
@@ -71,6 +89,15 @@ class EcoDrainWorker(
                 val trimmedText = asrResult.text.trim()
 
                 if (trimmedText.isNotEmpty()) {
+                    val willPersistVault = prefs.vaultEnabled &&
+                        app.entitlementRepository.hasFeature(ProFeature.RAW_AUDIO_VAULT)
+                    val stagedOutboxAudio = app.routingEngine.stageOutboxAudioIfNeeded(
+                        utteranceId = chunk.id,
+                        sourceAudioFile = stagingFile,
+                        willPersistInVault = willPersistVault,
+                        prefs = prefs,
+                    )
+
                     val committedAudio = app.audioVaultManager.finalizeUtteranceAudio(
                         utteranceId = chunk.id,
                         pcm16k = pcm16k,
@@ -81,27 +108,24 @@ class EcoDrainWorker(
                     )
                     val persisted = committedAudio as? CommittedUtteranceAudio.PersistedInVault
 
-                    val transcript = TranscriptEntity(
-                        id = chunk.id,
+                    app.routingEngine.commitAndRouteUtterance(
+                        utteranceId = chunk.id,
                         createdAtEpochMs = chunk.createdAtEpochMs,
                         durationMs = chunk.durationMs.takeIf { it > 0L } ?: asrResult.audioDurationMs,
-                        text = trimmedText,
-                        cleanText = trimmedText,
-                        matchedPrefixRuleId = null,
+                        rawText = trimmedText,
                         captureMode = CaptureMode.ECO.name,
                         modelId = asrResult.modelId,
                         inferenceMs = asrResult.inferenceMs,
                         rtf = asrResult.rtf,
-                        audioVaultPath = persisted?.file?.absolutePath,
-                        audioFormat = persisted?.format?.extension,
-                        audioBytes = persisted?.sizeBytes,
-                        routingStatus = TranscriptEntity.ROUTING_LOCAL_ONLY,
+                        persistedVaultFile = persisted?.file,
+                        persistedAudioFormat = persisted?.format?.extension,
+                        persistedAudioBytes = persisted?.sizeBytes,
+                        stagedOutboxAudioFile = stagedOutboxAudio,
+                        prefs = prefs,
                     )
-                    transcriptDao.upsert(transcript)
                 }
 
                 pendingDao.deleteById(chunk.id)
-                // Remove staging .ogg file if it wasn't moved into audio_vault/
                 if (stagingFile.exists() &&
                     stagingFile.parentFile?.canonicalPath != app.audioVaultManager.vaultDir.canonicalPath
                 ) {
@@ -203,18 +227,62 @@ class AudioRetentionWorker(
 }
 
 /**
- * Durable outbox dispatcher stub - Phase 4 wires SAF Markdown, Webhooks, and Intent broadcast routing.
+ * Durable outbox dispatcher flushing SAF Markdown, `localmic.capture.v1` JSON/Multipart Webhooks,
+ * and Android Intent jobs in strict chronological order with idempotency keys.
  */
 class OutboxDispatchWorker(
     appContext: Context,
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
 
-    override suspend fun doWork(): Result {
-        return Result.success()
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        val app = applicationContext as? LocalMicApplication ?: return@withContext Result.success()
+        val ignoreBackoff = inputData.getBoolean(KEY_IGNORE_BACKOFF, false)
+        val report = app.routingEngine.flushDueJobs(ignoreRetryBackoff = ignoreBackoff)
+        if (report.retryScheduledCount > 0 || report.remainingCount > 0) {
+            enqueueWhenNetworkConnected(applicationContext)
+            if (report.retryScheduledCount > 0) {
+                return@withContext Result.retry()
+            }
+        }
+        Result.success()
     }
 
     companion object {
         const val UNIQUE_WORK_NAME = "localmic_outbox_dispatch"
+        const val UNIQUE_CONNECTED_WORK_NAME = "localmic_outbox_dispatch_connected"
+        const val KEY_IGNORE_BACKOFF = "ignore_backoff"
+
+        fun enqueueImmediate(context: Context, ignoreBackoff: Boolean = false) {
+            val request = OneTimeWorkRequestBuilder<OutboxDispatchWorker>()
+                .setInputData(workDataOf(KEY_IGNORE_BACKOFF to ignoreBackoff))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10L, TimeUnit.SECONDS)
+                .build()
+            runCatching {
+                WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                    UNIQUE_WORK_NAME,
+                    ExistingWorkPolicy.REPLACE,
+                    request,
+                )
+            }
+        }
+
+        fun enqueueWhenNetworkConnected(context: Context) {
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .build()
+            val request = OneTimeWorkRequestBuilder<OutboxDispatchWorker>()
+                .setConstraints(constraints)
+                .setInputData(workDataOf(KEY_IGNORE_BACKOFF to true))
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10L, TimeUnit.SECONDS)
+                .build()
+            runCatching {
+                WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                    UNIQUE_CONNECTED_WORK_NAME,
+                    ExistingWorkPolicy.KEEP,
+                    request,
+                )
+            }
+        }
     }
 }

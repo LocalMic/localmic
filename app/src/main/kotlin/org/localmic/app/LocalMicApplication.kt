@@ -17,7 +17,13 @@ import org.localmic.app.billing.createPlatformEntitlementRepository
 import org.localmic.app.data.AppPreferencesRepository
 import org.localmic.app.data.AudioRetentionWorker
 import org.localmic.app.data.CaptureDatabase
+import org.localmic.app.data.OutboxDispatchWorker
 import org.localmic.app.data.TranscriptExporter
+import org.localmic.app.routing.MarkdownFolderDestination
+import org.localmic.app.routing.OutboxNetworkReconnectMonitor
+import org.localmic.app.routing.PrefixCommandParser
+import org.localmic.app.routing.RoutingEngine
+import org.localmic.app.routing.WebhookDestination
 
 class LocalMicApplication : Application() {
 
@@ -57,6 +63,41 @@ class LocalMicApplication : Application() {
         TranscriptExporter(this)
     }
 
+    val prefixCommandParser: PrefixCommandParser by lazy {
+        PrefixCommandParser()
+    }
+
+    val markdownFolderDestination: MarkdownFolderDestination by lazy {
+        MarkdownFolderDestination(this)
+    }
+
+    val webhookDestination: WebhookDestination by lazy {
+        WebhookDestination()
+    }
+
+    val routingEngine: RoutingEngine by lazy {
+        RoutingEngine(
+            context = this,
+            transcriptDao = database.transcriptDao(),
+            outboxJobDao = database.outboxJobDao(),
+            entitlementRepository = entitlementRepository,
+            markdownDestination = markdownFolderDestination,
+            webhookDestination = webhookDestination,
+            prefixParser = prefixCommandParser,
+        )
+    }
+
+    val outboxReconnectMonitor: OutboxNetworkReconnectMonitor by lazy {
+        OutboxNetworkReconnectMonitor(
+            context = this,
+            scope = applicationScope,
+            onNetworkRestored = {
+                routingEngine.flushDueJobs(ignoreRetryBackoff = true)
+                OutboxDispatchWorker.enqueueImmediate(this, ignoreBackoff = true)
+            },
+        )
+    }
+
     val bluetoothConnectPromptMonitor: BluetoothConnectPromptMonitor by lazy {
         BluetoothConnectPromptMonitor(
             context = this,
@@ -71,6 +112,7 @@ class LocalMicApplication : Application() {
         ensureCaptureNotificationChannel(this)
         BluetoothConnectPromptMonitor.ensureNotificationChannel(this)
         bluetoothConnectPromptMonitor.register()
+        outboxReconnectMonitor.register()
         runCatching {
             AudioRetentionWorker.schedulePeriodic(this)
         }

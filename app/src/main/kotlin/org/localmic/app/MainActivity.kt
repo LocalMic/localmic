@@ -37,6 +37,7 @@ import org.localmic.app.ui.LocalMicViewModel
 import org.localmic.app.ui.MainNavTab
 import org.localmic.app.ui.ModelLabScreen
 import org.localmic.app.ui.OnboardingScreen
+import org.localmic.app.ui.RoutingSettingsScreen
 import org.localmic.app.ui.TranscriptFeedScreen
 import org.localmic.app.ui.theme.BlueprintButton
 import org.localmic.app.ui.theme.BlueprintPanel
@@ -90,6 +91,10 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
     val retranscribingIds by viewModel.retranscribingIds.collectAsStateWithLifecycle()
     val selectedVaultClipId by viewModel.selectedVaultClipId.collectAsStateWithLifecycle()
     val isBenchmarkRunning by viewModel.isBenchmarkRunning.collectAsStateWithLifecycle()
+    val pendingOutboxCount by viewModel.pendingOutboxCount.collectAsStateWithLifecycle()
+    val queuedOutboxJobs by viewModel.queuedOutboxJobs.collectAsStateWithLifecycle()
+    val isNetworkOnline by viewModel.isNetworkOnline.collectAsStateWithLifecycle()
+    val routingDiagnostics by viewModel.routingDiagnostics.collectAsStateWithLifecycle()
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions(),
@@ -126,12 +131,12 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
             .background(colors.canvas)
             .systemBarsPadding(),
     ) {
-        // Top Architectural Blueprint Header + Theme Switcher + 3-Tab Nav Bar
+        // Top Architectural Blueprint Header + Theme Switcher + 2x2 Nav Matrix
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = 12.dp, end = 12.dp, top = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             BlueprintPanel {
                 Row(
@@ -162,6 +167,12 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        if (pendingOutboxCount > 0) {
+                            BlueprintStatusBadge(
+                                label = "OUTBOX $pendingOutboxCount",
+                                accentColor = colors.pausedAmber,
+                            )
+                        }
                         BlueprintStatusBadge(
                             label = telemetry.captureState.name,
                             accentColor = captureStateColor(telemetry.captureState, colors),
@@ -197,6 +208,12 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
                     modifier = Modifier.weight(1f),
                     testTag = "nav_tab_feed",
                 )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 BlueprintButton(
                     label = "[03 MODEL LAB]",
                     onClick = { viewModel.selectTab(MainNavTab.MODEL_LAB) },
@@ -204,6 +221,18 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
                     accentColor = colors.signalBlue,
                     modifier = Modifier.weight(1f),
                     testTag = "nav_tab_lab",
+                )
+                BlueprintButton(
+                    label = if (pendingOutboxCount > 0) {
+                        "[04 ROUTING ($pendingOutboxCount)]"
+                    } else {
+                        "[04 ROUTING]"
+                    },
+                    onClick = { viewModel.selectTab(MainNavTab.ROUTING) },
+                    selected = selectedTab == MainNavTab.ROUTING,
+                    accentColor = if (pendingOutboxCount > 0) colors.pausedAmber else colors.signalBlue,
+                    modifier = Modifier.weight(1f),
+                    testTag = "nav_tab_routing",
                 )
             }
         }
@@ -310,6 +339,42 @@ private fun LocalMicWorkspaceShell(viewModel: LocalMicViewModel) {
                         onCancelDownload = { modelId -> viewModel.cancelModelDownload(modelId) },
                         onSelectClipSource = { clipId -> viewModel.selectBenchmarkClipSource(clipId) },
                         onRunBenchmark = { viewModel.runBenchmark() },
+                    )
+                }
+
+                MainNavTab.ROUTING -> {
+                    RoutingSettingsScreen(
+                        preferences = preferences,
+                        entitlement = entitlement,
+                        pendingOutboxCount = pendingOutboxCount,
+                        queuedOutboxJobs = queuedOutboxJobs,
+                        isNetworkOnline = isNetworkOnline,
+                        vaultUsageBytes = telemetry.vaultUsageBytes,
+                        diagnostics = routingDiagnostics,
+                        onSelectMarkdownTreeUri = { uri -> viewModel.selectMarkdownTreeUri(uri) },
+                        onUpdateMarkdownSettings = { enabled, includeLink ->
+                            viewModel.updateMarkdownSettings(enabled, includeLink)
+                        },
+                        onUpdateWebhookSettings = { enabled, url, token, includeAudio ->
+                            viewModel.updateWebhookSettings(enabled, url, token, includeAudio)
+                        },
+                        onUpdateRemoteAsrSettings = { enabled, url, model, key ->
+                            viewModel.updateRemoteAsrSettings(enabled, url, model, key)
+                        },
+                        onUpdatePrefixSettings = { enabled, rules ->
+                            viewModel.updatePrefixSettings(enabled, rules)
+                        },
+                        onUpdateBroadcastSettings = { enabled, pkg ->
+                            viewModel.updateBroadcastSettings(enabled, pkg)
+                        },
+                        onUpdateVaultSettings = { enabled, ttl, maxGb, format ->
+                            viewModel.updateVaultSettings(enabled, ttl, maxGb, format)
+                        },
+                        onFlushOutboxNow = { viewModel.flushOutboxNow() },
+                        onSendTestMarkdown = { viewModel.sendTestMarkdownUtterance() },
+                        onSendTestWebhook = { viewModel.sendTestWebhookUtterance() },
+                        onSendTestRemoteAsr = { viewModel.sendTestRemoteAsrUtterance() },
+                        onSendTestBroadcast = { viewModel.sendTestBroadcastUtterance() },
                     )
                 }
             }

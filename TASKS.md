@@ -25,11 +25,11 @@
 - [x] **Verification Gate 3:** App launches on Pixel/Emulator, completes onboarding, displays live VAD oscilloscope, records speech without clipping leading syllables, and benchmarks Moonshine Tiny RTF in Model Lab.
 
 ## Phase 4: Durable Outbox, Markdown SAF & Universal Webhooks
-- [ ] Implement `PrefixCommandParser.kt` and `RoutingEngine.kt` writing durable `OutboxJobEntity` rows and firing `org.localmic.TRANSCRIPT_READY` broadcasts.
-- [ ] Implement `MarkdownFolderDestination.kt` using `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission` to append timestamped entries to `YYYY-MM-DD.md`.
-- [ ] Implement `WebhookDestination.kt` (`localmic.capture.v1` JSON + optional multipart audio) and `RemoteWhisperTranscriber.kt` (OpenAI-compatible `/v1/audio/transcriptions` with 3s timeout and automatic local fallback).
-- [ ] Build `RoutingSettingsScreen.kt` with "Send Test Utterance" diagnostics for Webhooks, Remote ASR, and Markdown folder sync.
-- [ ] **Verification Gate 4:** Airplane-mode test queues webhook jobs in `OutboxJobEntity` and flushes them in chronological order with idempotency UUIDs once Wi-Fi reconnects.
+- [x] Implement `PrefixCommandParser.kt` and `RoutingEngine.kt` writing durable `OutboxJobEntity` rows and firing `org.localmic.TRANSCRIPT_READY` broadcasts.
+- [x] Implement `MarkdownFolderDestination.kt` using `ACTION_OPEN_DOCUMENT_TREE` + `takePersistableUriPermission` to append timestamped entries to `YYYY-MM-DD.md`.
+- [x] Implement `WebhookDestination.kt` (`localmic.capture.v1` JSON + optional multipart audio) and `RemoteWhisperTranscriber.kt` (OpenAI-compatible `/v1/audio/transcriptions` with 3s timeout and automatic local fallback).
+- [x] Build `RoutingSettingsScreen.kt` with "Send Test Utterance" diagnostics for Webhooks, Remote ASR, and Markdown folder sync.
+- [x] **Verification Gate 4:** Airplane-mode test queues webhook jobs in `OutboxJobEntity` and flushes them in chronological order with idempotency UUIDs once Wi-Fi reconnects.
 
 ## Phase 5: Open-Core Billing Split & Play Store Compliance Package
 - [ ] Implement `OssEntitlementRepository` (`src/oss`) and `PlayBillingEntitlementRepository` (`src/play`, Google Play Billing v9.1.0 monthly/annual/lifetime SKUs).

@@ -1,6 +1,7 @@
 package org.localmic.app.ui
 
 import android.app.Application
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import java.io.File
@@ -8,6 +9,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,23 +25,36 @@ import kotlinx.coroutines.launch
 import org.localmic.app.LocalMicApplication
 import org.localmic.app.asr.CaptureMode
 import org.localmic.app.asr.ModelInstallStatus
+import org.localmic.app.asr.ModelManager
+import org.localmic.app.asr.RemoteWhisperTranscriber
+import org.localmic.app.asr.SherpaOfflineTranscriber
 import org.localmic.app.audio.AudioChunkDecoder
 import org.localmic.app.audio.CaptureForegroundService
 import org.localmic.app.audio.CaptureTelemetrySnapshot
 import org.localmic.app.audio.MicSourcePolicy
+import org.localmic.app.audio.VaultAudioFormat
+import org.localmic.app.audio.VaultRetentionTtl
 import org.localmic.app.billing.EntitlementState
 import org.localmic.app.data.AppPreferences
 import org.localmic.app.data.BenchmarkRunEntity
 import org.localmic.app.data.BlueprintThemeMode
 import org.localmic.app.data.EcoDrainWorker
+import org.localmic.app.data.OutboxDispatchWorker
+import org.localmic.app.data.OutboxJobEntity
 import org.localmic.app.data.TranscriptDao
 import org.localmic.app.data.TranscriptEntity
 import org.localmic.app.data.UuidV7
+import org.localmic.app.routing.CaptureWebhookEngineInfo
+import org.localmic.app.routing.CaptureWebhookEnvelope
+import org.localmic.app.routing.DestinationDeliveryResult
+import org.localmic.app.routing.MarkdownAppendRequest
+import org.localmic.app.routing.PrefixRouteRule
 
 enum class MainNavTab {
     CAPTURE,
     FEED,
     MODEL_LAB,
+    ROUTING,
 }
 
 class LocalMicViewModel(application: Application) : AndroidViewModel(application) {
@@ -49,9 +64,13 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
     private val entitlementRepository = app.entitlementRepository
     private val transcriptDao = app.database.transcriptDao()
     private val pendingChunkDao = app.database.pendingChunkDao()
+    private val outboxJobDao = app.database.outboxJobDao()
     private val benchmarkRunDao = app.database.benchmarkRunDao()
     private val modelManager = app.modelManager
     private val asrEngineActor = app.asrEngineActor
+    private val routingEngine = app.routingEngine
+    private val markdownDestination = app.markdownFolderDestination
+    private val webhookDestination = app.webhookDestination
     val transcriptExporter = app.transcriptExporter
 
     private val audioPlayerController = VaultAudioPlayerController(app)
@@ -62,6 +81,7 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
     val entitlement: StateFlow<EntitlementState> = entitlementRepository.entitlementState
     val playbackState: StateFlow<AudioPlaybackUiState> = audioPlayerController.state
     val downloadProgress: StateFlow<Map<String, Float>> = modelManager.downloadProgress
+    val isNetworkOnline: StateFlow<Boolean> = app.outboxReconnectMonitor.isOnline
 
     private val _selectedTab = MutableStateFlow(MainNavTab.CAPTURE)
     val selectedTab: StateFlow<MainNavTab> = _selectedTab.asStateFlow()
@@ -109,6 +129,25 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
             initialValue = emptyList(),
         )
 
+    val pendingOutboxCount: StateFlow<Int> = outboxJobDao
+        .observePendingCount()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            initialValue = 0,
+        )
+
+    val queuedOutboxJobs: StateFlow<List<OutboxJobEntity>> = outboxJobDao
+        .observeAllJobs()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            initialValue = emptyList(),
+        )
+
+    private val _routingDiagnostics = MutableStateFlow(RoutingDiagnosticsUiState())
+    val routingDiagnostics: StateFlow<RoutingDiagnosticsUiState> = _routingDiagnostics.asStateFlow()
+
     private val _modelsStatus = MutableStateFlow<List<ModelInstallStatus>>(modelManager.listModelsStatus())
     val modelsStatus: StateFlow<List<ModelInstallStatus>> = _modelsStatus.asStateFlow()
 
@@ -133,6 +172,7 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
                 modelManager.ensureBundledModelsExtracted()
             }
             _modelsStatus.value = modelManager.listModelsStatus()
+            app.outboxReconnectMonitor.refreshNow()
 
             val pendingCount = runCatching { pendingChunkDao.listOldestFirst().size }.getOrDefault(0)
             val vaultBytes = runCatching { app.audioVaultManager.computeVaultUsageBytesBlocking() }.getOrDefault(0L)
@@ -152,6 +192,9 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
     fun selectTab(tab: MainNavTab) {
         if (_selectedTab.value == MainNavTab.FEED && tab != MainNavTab.FEED) {
             audioPlayerController.stop()
+        }
+        if (tab == MainNavTab.ROUTING) {
+            app.outboxReconnectMonitor.refreshNow()
         }
         _selectedTab.value = tab
     }
@@ -314,6 +357,327 @@ class LocalMicViewModel(application: Application) : AndroidViewModel(application
                 // Keep previous benchmark results visible if decode fails
             } finally {
                 _isBenchmarkRunning.value = false
+            }
+        }
+    }
+
+    // ========================================================================
+    // Phase 4: Routing Settings & "Send Test Utterance" Diagnostics
+    // ========================================================================
+
+    fun selectMarkdownTreeUri(uri: Uri) {
+        viewModelScope.launch {
+            preferencesRepository.setMarkdownSettings(
+                enabled = true,
+                treeUri = uri.toString(),
+            )
+        }
+    }
+
+    fun updateMarkdownSettings(enabled: Boolean, includeAudioLink: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setMarkdownSettings(
+                enabled = enabled,
+                includeAudioLink = includeAudioLink,
+            )
+        }
+    }
+
+    fun updateWebhookSettings(
+        enabled: Boolean,
+        url: String,
+        authToken: String,
+        includeAudio: Boolean,
+    ) {
+        viewModelScope.launch {
+            preferencesRepository.setWebhookSettings(
+                enabled = enabled,
+                url = url,
+                authToken = authToken,
+                includeAudio = includeAudio,
+            )
+        }
+    }
+
+    fun updateRemoteAsrSettings(
+        enabled: Boolean,
+        url: String,
+        model: String,
+        apiKey: String,
+    ) {
+        viewModelScope.launch {
+            preferencesRepository.setRemoteAsrSettings(
+                enabled = enabled,
+                url = url,
+                model = model,
+                apiKey = apiKey,
+            )
+        }
+    }
+
+    fun updatePrefixSettings(enabled: Boolean, rules: List<PrefixRouteRule>?) {
+        viewModelScope.launch {
+            preferencesRepository.setPrefixRoutingSettings(
+                enabled = enabled,
+                rules = rules,
+            )
+        }
+    }
+
+    fun updateBroadcastSettings(enabled: Boolean, targetPackage: String) {
+        viewModelScope.launch {
+            preferencesRepository.setBroadcastSettings(
+                enabled = enabled,
+                targetPackage = targetPackage,
+            )
+        }
+    }
+
+    fun updateVaultSettings(
+        enabled: Boolean,
+        ttl: VaultRetentionTtl,
+        maxGb: Int,
+        format: VaultAudioFormat,
+    ) {
+        viewModelScope.launch {
+            preferencesRepository.setVaultSettings(
+                vaultEnabled = enabled,
+                retentionTtl = ttl,
+                maxStorageGb = maxGb,
+                audioFormat = format,
+            )
+        }
+    }
+
+    fun flushOutboxNow() {
+        viewModelScope.launch(Dispatchers.IO) {
+            app.outboxReconnectMonitor.refreshNow()
+            routingEngine.flushDueJobs(ignoreRetryBackoff = true)
+            OutboxDispatchWorker.enqueueImmediate(app, ignoreBackoff = true)
+        }
+    }
+
+    fun sendTestMarkdownUtterance() {
+        val prefs = preferencesRepository.currentPreferences()
+        if (prefs.markdownTreeUri.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _routingDiagnostics.update {
+                it.copy(
+                    markdownSaf = RoutingDiagnosticReceipt(
+                        status = DiagnosticRunStatus.RUNNING,
+                        summary = "WRITING YYYY-MM-DD.MD...",
+                    ),
+                )
+            }
+            val mark = TimeSource.Monotonic.markNow()
+            val utteranceId = UuidV7.generate()
+            val outcome = markdownDestination.appendEntry(
+                treeUriString = prefs.markdownTreeUri,
+                request = MarkdownAppendRequest(
+                    utteranceId = utteranceId,
+                    capturedAtEpochMs = System.currentTimeMillis(),
+                    routedBody = "LocalMic diagnostic test utterance verified.",
+                    prefixTag = "diagnostic",
+                    includeAudioLink = false,
+                ),
+            )
+            val elapsedMs = mark.elapsedNow().inWholeMilliseconds.coerceAtLeast(1L)
+            val receipt = when (outcome) {
+                is DestinationDeliveryResult.Delivered -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.PASS,
+                    latencyMs = elapsedMs,
+                    summary = "APPENDED -> ${outcome.detail}",
+                )
+
+                is DestinationDeliveryResult.RetryableFailure -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.FAIL,
+                    latencyMs = elapsedMs,
+                    summary = outcome.reason,
+                )
+
+                is DestinationDeliveryResult.PermanentFailure -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.FAIL,
+                    latencyMs = elapsedMs,
+                    summary = outcome.reason,
+                )
+            }
+            _routingDiagnostics.update { it.copy(markdownSaf = receipt) }
+        }
+    }
+
+    fun sendTestWebhookUtterance() {
+        val prefs = preferencesRepository.currentPreferences()
+        if (prefs.webhookUrl.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _routingDiagnostics.update {
+                it.copy(
+                    webhook = RoutingDiagnosticReceipt(
+                        status = DiagnosticRunStatus.RUNNING,
+                        summary = "DISPATCHING LOCALMIC.CAPTURE.V1...",
+                    ),
+                )
+            }
+            val nowMs = System.currentTimeMillis()
+            val utteranceId = UuidV7.generate(nowMs)
+            val jobId = UuidV7.generate(nowMs)
+            val envelope = CaptureWebhookEnvelope(
+                utteranceId = utteranceId,
+                capturedAt = CaptureWebhookEnvelope.formatCapturedAtIsoUtc(nowMs),
+                durationMs = 2400L,
+                text = "Task: LocalMic webhook diagnostic test utterance",
+                routedBody = "LocalMic webhook diagnostic test utterance",
+                prefixTag = "task",
+                engine = CaptureWebhookEngineInfo(
+                    mode = prefs.captureMode.name,
+                    model = prefs.activeModelId,
+                    rtf = 0.02f,
+                ),
+            )
+
+            val mark = TimeSource.Monotonic.markNow()
+            var tempWav: File? = null
+            val outcome = try {
+                if (prefs.webhookIncludeAudio) {
+                    val samplePcm = FloatArray(16_000) { idx ->
+                        kotlin.math.sin(idx * 0.05).toFloat() * 0.1f
+                    }
+                    val wavBytes = RemoteWhisperTranscriber.encodePcm16kToWavBytes(samplePcm)
+                    tempWav = File(app.cacheDir, "diag_$utteranceId.wav").apply {
+                        writeBytes(wavBytes)
+                    }
+                    webhookDestination.sendMultipart(
+                        jobId = jobId,
+                        targetUrl = prefs.webhookUrl,
+                        envelope = envelope,
+                        audioFile = tempWav,
+                        authToken = prefs.webhookAuthToken,
+                    )
+                } else {
+                    webhookDestination.sendJson(
+                        jobId = jobId,
+                        targetUrl = prefs.webhookUrl,
+                        envelope = envelope,
+                        authToken = prefs.webhookAuthToken,
+                    )
+                }
+            } finally {
+                tempWav?.let { runCatching { it.delete() } }
+            }
+            val elapsedMs = mark.elapsedNow().inWholeMilliseconds.coerceAtLeast(1L)
+
+            val receipt = when (outcome) {
+                is DestinationDeliveryResult.Delivered -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.PASS,
+                    latencyMs = elapsedMs,
+                    summary = "${outcome.detail} // ID:${utteranceId.takeLast(8)}",
+                )
+
+                is DestinationDeliveryResult.RetryableFailure -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.FAIL,
+                    latencyMs = elapsedMs,
+                    summary = outcome.reason,
+                )
+
+                is DestinationDeliveryResult.PermanentFailure -> RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.FAIL,
+                    latencyMs = elapsedMs,
+                    summary = outcome.reason,
+                )
+            }
+            _routingDiagnostics.update { it.copy(webhook = receipt) }
+        }
+    }
+
+    fun sendTestRemoteAsrUtterance() {
+        val prefs = preferencesRepository.currentPreferences()
+        if (prefs.remoteAsrUrl.isBlank()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _routingDiagnostics.update {
+                it.copy(
+                    remoteAsr = RoutingDiagnosticReceipt(
+                        status = DiagnosticRunStatus.RUNNING,
+                        summary = "PROBING /V1/AUDIO/TRANSCRIPTIONS (3S CAP)...",
+                    ),
+                )
+            }
+
+            val pcm16k = runCatching {
+                modelManager.loadCalibrationSamplePcm16k(AudioChunkDecoder())
+            }.getOrElse {
+                FloatArray(16_000) { idx -> kotlin.math.sin(idx * 0.08).toFloat() * 0.15f }
+            }
+
+            val remote = RemoteWhisperTranscriber(
+                endpointUrl = prefs.remoteAsrUrl,
+                apiKey = prefs.remoteAsrApiKey,
+                remoteModelName = prefs.remoteAsrModel,
+            )
+
+            val mark = TimeSource.Monotonic.markNow()
+            val receipt = try {
+                val res = remote.transcribeRemoteOnly(pcm16k)
+                RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.PASS,
+                    latencyMs = res.inferenceMs,
+                    summary = String.format(
+                        Locale.US,
+                        "RTF %.2fx // \"%s\"",
+                        res.rtf,
+                        res.text.ifBlank { "(empty)" }.take(48),
+                    ),
+                )
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (err: Throwable) {
+                val elapsedMs = mark.elapsedNow().inWholeMilliseconds.coerceAtLeast(1L)
+                // Also verify that local Sherpa fallback is extracted & operational
+                val fallbackReady = runCatching {
+                    modelManager.ensureBundledModelsExtracted()
+                    modelManager.isModelInstalled(ModelManager.MODEL_MOONSHINE_TINY_EN)
+                }.getOrDefault(false)
+                val fallbackNote = if (fallbackReady) "LOCAL FALLBACK VERIFIED" else "FALLBACK UNAVAILABLE"
+                RoutingDiagnosticReceipt(
+                    status = DiagnosticRunStatus.FAIL,
+                    latencyMs = elapsedMs,
+                    summary = "${err.message ?: err.javaClass.simpleName} ($fallbackNote)",
+                )
+            }
+            _routingDiagnostics.update { it.copy(remoteAsr = receipt) }
+        }
+    }
+
+    fun sendTestBroadcastUtterance() {
+        val prefs = preferencesRepository.currentPreferences()
+        viewModelScope.launch(Dispatchers.IO) {
+            val nowMs = System.currentTimeMillis()
+            val utteranceId = UuidV7.generate(nowMs)
+            val envelope = CaptureWebhookEnvelope(
+                utteranceId = utteranceId,
+                capturedAt = CaptureWebhookEnvelope.formatCapturedAtIsoUtc(nowMs),
+                durationMs = 1500L,
+                text = "Note: LocalMic broadcast diagnostic test utterance",
+                routedBody = "LocalMic broadcast diagnostic test utterance",
+                prefixTag = "note",
+                engine = CaptureWebhookEngineInfo(
+                    mode = prefs.captureMode.name,
+                    model = prefs.activeModelId,
+                    rtf = 0.02f,
+                ),
+            )
+            val mark = TimeSource.Monotonic.markNow()
+            routingEngine.sendTranscriptReadyBroadcast(
+                envelope = envelope,
+                targetPackage = prefs.broadcastTargetPackage,
+            )
+            val elapsedMs = mark.elapsedNow().inWholeMilliseconds.coerceAtLeast(1L)
+            _routingDiagnostics.update {
+                it.copy(
+                    broadcast = RoutingDiagnosticReceipt(
+                        status = DiagnosticRunStatus.PASS,
+                        latencyMs = elapsedMs,
+                        summary = "DISPATCHED org.localmic.TRANSCRIPT_READY // ID:${utteranceId.takeLast(8)}",
+                    ),
+                )
             }
         }
     }

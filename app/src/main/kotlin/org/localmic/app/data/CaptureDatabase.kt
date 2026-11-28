@@ -130,6 +130,9 @@ interface TranscriptDao {
     @Upsert
     suspend fun upsert(entity: TranscriptEntity)
 
+    @Query("UPDATE transcripts SET routingStatus = :status WHERE id = :id")
+    suspend fun updateRoutingStatus(id: String, status: String)
+
     @Query("DELETE FROM transcripts WHERE id = :id")
     suspend fun deleteById(id: String)
 
@@ -175,8 +178,17 @@ interface OutboxJobDao {
     @Query("SELECT COUNT(*) FROM outbox_jobs")
     fun observePendingCount(): Flow<Int>
 
-    @Query("SELECT * FROM outbox_jobs WHERE nextRetryEpochMs <= :nowEpochMs ORDER BY nextRetryEpochMs ASC, jobId ASC")
+    @Query("SELECT * FROM outbox_jobs ORDER BY jobId ASC")
+    fun observeAllJobs(): Flow<List<OutboxJobEntity>>
+
+    @Query("SELECT * FROM outbox_jobs WHERE nextRetryEpochMs <= :nowEpochMs ORDER BY jobId ASC")
     suspend fun listDueJobs(nowEpochMs: Long): List<OutboxJobEntity>
+
+    @Query("SELECT * FROM outbox_jobs ORDER BY jobId ASC")
+    suspend fun listAllChronological(): List<OutboxJobEntity>
+
+    @Query("SELECT COUNT(*) FROM outbox_jobs WHERE utteranceId = :utteranceId")
+    suspend fun countForUtterance(utteranceId: String): Int
 
     @Upsert
     suspend fun upsert(entity: OutboxJobEntity)

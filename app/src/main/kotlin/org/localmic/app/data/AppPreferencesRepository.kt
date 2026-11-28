@@ -2,13 +2,13 @@ package org.localmic.app.data
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.File
 import java.io.IOException
@@ -24,11 +24,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import org.localmic.app.asr.CaptureMode
 import org.localmic.app.asr.ModelManager
+import org.localmic.app.asr.RemoteWhisperTranscriber
 import org.localmic.app.audio.MicSourcePolicy
 import org.localmic.app.audio.SileroVadProcessor
 import org.localmic.app.audio.VaultAudioFormat
 import org.localmic.app.audio.VaultRetentionPolicy
 import org.localmic.app.audio.VaultRetentionTtl
+import org.localmic.app.routing.PrefixCommandParser
+import org.localmic.app.routing.PrefixRouteRule
 
 enum class BlueprintThemeMode {
     DARK,
@@ -50,6 +53,22 @@ data class AppPreferences(
     val vaultAudioFormat: VaultAudioFormat = VaultAudioFormat.OGG_OPUS,
     val autoEcoBelow25Percent: Boolean = true,
     val bluetoothConnectPromptEnabled: Boolean = true,
+    // Phase 4: Markdown SAF Sync, Outbox Webhooks, Remote Whisper ASR & Prefix Router
+    val markdownSyncEnabled: Boolean = false,
+    val markdownTreeUri: String = "",
+    val markdownIncludeAudioLink: Boolean = false,
+    val webhookEnabled: Boolean = false,
+    val webhookUrl: String = "",
+    val webhookAuthToken: String = "",
+    val webhookIncludeAudio: Boolean = false,
+    val remoteAsrEnabled: Boolean = false,
+    val remoteAsrUrl: String = "",
+    val remoteAsrModel: String = RemoteWhisperTranscriber.DEFAULT_REMOTE_MODEL,
+    val remoteAsrApiKey: String = "",
+    val prefixRoutingEnabled: Boolean = true,
+    val prefixRulesJson: String = "",
+    val broadcastTranscriptReadyEnabled: Boolean = false,
+    val broadcastTargetPackage: String = "",
 ) {
     fun toVaultRetentionPolicy(): VaultRetentionPolicy {
         return VaultRetentionPolicy(
@@ -57,6 +76,10 @@ data class AppPreferences(
             maxStorageBytes = vaultMaxStorageGb.coerceAtLeast(1).toLong() * VaultRetentionPolicy.BYTES_PER_GB,
             preferredFormat = vaultAudioFormat,
         )
+    }
+
+    fun resolvedPrefixRules(): List<PrefixRouteRule> {
+        return PrefixCommandParser.decodeRulesOrDefault(prefixRulesJson)
     }
 }
 
@@ -179,6 +202,74 @@ class AppPreferencesRepository(
         _state.value = updated.toAppPreferences()
     }
 
+    suspend fun setMarkdownSettings(
+        enabled: Boolean = _state.value.markdownSyncEnabled,
+        treeUri: String = _state.value.markdownTreeUri,
+        includeAudioLink: Boolean = _state.value.markdownIncludeAudioLink,
+    ) {
+        val updated = dataStore.edit { prefs ->
+            prefs[KEY_MARKDOWN_SYNC_ENABLED] = enabled
+            prefs[KEY_MARKDOWN_TREE_URI] = treeUri.trim()
+            prefs[KEY_MARKDOWN_INCLUDE_AUDIO_LINK] = includeAudioLink
+        }
+        _state.value = updated.toAppPreferences()
+    }
+
+    suspend fun setWebhookSettings(
+        enabled: Boolean = _state.value.webhookEnabled,
+        url: String = _state.value.webhookUrl,
+        authToken: String = _state.value.webhookAuthToken,
+        includeAudio: Boolean = _state.value.webhookIncludeAudio,
+    ) {
+        val updated = dataStore.edit { prefs ->
+            prefs[KEY_WEBHOOK_ENABLED] = enabled
+            prefs[KEY_WEBHOOK_URL] = url.trim()
+            prefs[KEY_WEBHOOK_AUTH_TOKEN] = authToken.trim()
+            prefs[KEY_WEBHOOK_INCLUDE_AUDIO] = includeAudio
+        }
+        _state.value = updated.toAppPreferences()
+    }
+
+    suspend fun setRemoteAsrSettings(
+        enabled: Boolean = _state.value.remoteAsrEnabled,
+        url: String = _state.value.remoteAsrUrl,
+        model: String = _state.value.remoteAsrModel,
+        apiKey: String = _state.value.remoteAsrApiKey,
+    ) {
+        val cleanModel = model.trim().ifEmpty { RemoteWhisperTranscriber.DEFAULT_REMOTE_MODEL }
+        val updated = dataStore.edit { prefs ->
+            prefs[KEY_REMOTE_ASR_ENABLED] = enabled
+            prefs[KEY_REMOTE_ASR_URL] = url.trim()
+            prefs[KEY_REMOTE_ASR_MODEL] = cleanModel
+            prefs[KEY_REMOTE_ASR_API_KEY] = apiKey.trim()
+        }
+        _state.value = updated.toAppPreferences()
+    }
+
+    suspend fun setPrefixRoutingSettings(
+        enabled: Boolean = _state.value.prefixRoutingEnabled,
+        rules: List<PrefixRouteRule>? = null,
+    ) {
+        val updated = dataStore.edit { prefs ->
+            prefs[KEY_PREFIX_ROUTING_ENABLED] = enabled
+            if (rules != null) {
+                prefs[KEY_PREFIX_RULES_JSON] = PrefixCommandParser.encodeRules(rules)
+            }
+        }
+        _state.value = updated.toAppPreferences()
+    }
+
+    suspend fun setBroadcastSettings(
+        enabled: Boolean = _state.value.broadcastTranscriptReadyEnabled,
+        targetPackage: String = _state.value.broadcastTargetPackage,
+    ) {
+        val updated = dataStore.edit { prefs ->
+            prefs[KEY_BROADCAST_TRANSCRIPT_READY_ENABLED] = enabled
+            prefs[KEY_BROADCAST_TARGET_PACKAGE] = targetPackage.trim()
+        }
+        _state.value = updated.toAppPreferences()
+    }
+
     private fun Preferences.toAppPreferences(): AppPreferences {
         val mode = this[KEY_CAPTURE_MODE]
             ?.let { raw -> CaptureMode.entries.firstOrNull { it.name == raw } }
@@ -215,6 +306,21 @@ class AppPreferencesRepository(
             vaultAudioFormat = format,
             autoEcoBelow25Percent = this[KEY_AUTO_ECO_BELOW_25] ?: true,
             bluetoothConnectPromptEnabled = this[KEY_BLUETOOTH_PROMPT_ENABLED] ?: true,
+            markdownSyncEnabled = this[KEY_MARKDOWN_SYNC_ENABLED] ?: false,
+            markdownTreeUri = this[KEY_MARKDOWN_TREE_URI] ?: "",
+            markdownIncludeAudioLink = this[KEY_MARKDOWN_INCLUDE_AUDIO_LINK] ?: false,
+            webhookEnabled = this[KEY_WEBHOOK_ENABLED] ?: false,
+            webhookUrl = this[KEY_WEBHOOK_URL] ?: "",
+            webhookAuthToken = this[KEY_WEBHOOK_AUTH_TOKEN] ?: "",
+            webhookIncludeAudio = this[KEY_WEBHOOK_INCLUDE_AUDIO] ?: false,
+            remoteAsrEnabled = this[KEY_REMOTE_ASR_ENABLED] ?: false,
+            remoteAsrUrl = this[KEY_REMOTE_ASR_URL] ?: "",
+            remoteAsrModel = this[KEY_REMOTE_ASR_MODEL] ?: RemoteWhisperTranscriber.DEFAULT_REMOTE_MODEL,
+            remoteAsrApiKey = this[KEY_REMOTE_ASR_API_KEY] ?: "",
+            prefixRoutingEnabled = this[KEY_PREFIX_ROUTING_ENABLED] ?: true,
+            prefixRulesJson = this[KEY_PREFIX_RULES_JSON] ?: "",
+            broadcastTranscriptReadyEnabled = this[KEY_BROADCAST_TRANSCRIPT_READY_ENABLED] ?: false,
+            broadcastTargetPackage = this[KEY_BROADCAST_TARGET_PACKAGE] ?: "",
         )
     }
 
@@ -237,5 +343,21 @@ class AppPreferencesRepository(
         private val KEY_VAULT_AUDIO_FORMAT = stringPreferencesKey("vault_audio_format")
         private val KEY_AUTO_ECO_BELOW_25 = booleanPreferencesKey("auto_eco_below_25_percent")
         private val KEY_BLUETOOTH_PROMPT_ENABLED = booleanPreferencesKey("bluetooth_connect_prompt_enabled")
+
+        private val KEY_MARKDOWN_SYNC_ENABLED = booleanPreferencesKey("markdown_sync_enabled")
+        private val KEY_MARKDOWN_TREE_URI = stringPreferencesKey("markdown_tree_uri")
+        private val KEY_MARKDOWN_INCLUDE_AUDIO_LINK = booleanPreferencesKey("markdown_include_audio_link")
+        private val KEY_WEBHOOK_ENABLED = booleanPreferencesKey("webhook_enabled")
+        private val KEY_WEBHOOK_URL = stringPreferencesKey("webhook_url")
+        private val KEY_WEBHOOK_AUTH_TOKEN = stringPreferencesKey("webhook_auth_token")
+        private val KEY_WEBHOOK_INCLUDE_AUDIO = booleanPreferencesKey("webhook_include_audio")
+        private val KEY_REMOTE_ASR_ENABLED = booleanPreferencesKey("remote_asr_enabled")
+        private val KEY_REMOTE_ASR_URL = stringPreferencesKey("remote_asr_url")
+        private val KEY_REMOTE_ASR_MODEL = stringPreferencesKey("remote_asr_model")
+        private val KEY_REMOTE_ASR_API_KEY = stringPreferencesKey("remote_asr_api_key")
+        private val KEY_PREFIX_ROUTING_ENABLED = booleanPreferencesKey("prefix_routing_enabled")
+        private val KEY_PREFIX_RULES_JSON = stringPreferencesKey("prefix_rules_json")
+        private val KEY_BROADCAST_TRANSCRIPT_READY_ENABLED = booleanPreferencesKey("broadcast_transcript_ready_enabled")
+        private val KEY_BROADCAST_TARGET_PACKAGE = stringPreferencesKey("broadcast_target_package")
     }
 }

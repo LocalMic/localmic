@@ -44,11 +44,11 @@ import org.localmic.app.R
 import org.localmic.app.asr.AndroidNativeTranscriber
 import org.localmic.app.asr.CaptureMode
 import org.localmic.app.asr.ModelManager
+import org.localmic.app.asr.RemoteWhisperTranscriber
 import org.localmic.app.asr.SherpaOfflineTranscriber
 import org.localmic.app.billing.ProFeature
 import org.localmic.app.data.EcoDrainWorker
 import org.localmic.app.data.PendingChunkEntity
-import org.localmic.app.data.TranscriptEntity
 import org.localmic.app.data.UuidV7
 
 data class CaptureTelemetrySnapshot(
@@ -691,11 +691,24 @@ class CaptureForegroundService : Service() {
                         app.modelManager.isModelInstalled(candidate)
                 } ?: ModelManager.MODEL_MOONSHINE_TINY_EN
 
-                SherpaOfflineTranscriber(
+                val localSherpa = SherpaOfflineTranscriber(
                     engineActor = app.asrEngineActor,
                     modelManager = app.modelManager,
                     modelId = modelId,
-                ).transcribe(segment.samples)
+                )
+                if (prefs.remoteAsrEnabled &&
+                    prefs.remoteAsrUrl.isNotBlank() &&
+                    app.entitlementRepository.hasFeature(ProFeature.OUTBOX_WEBHOOKS)
+                ) {
+                    RemoteWhisperTranscriber(
+                        endpointUrl = prefs.remoteAsrUrl,
+                        apiKey = prefs.remoteAsrApiKey,
+                        remoteModelName = prefs.remoteAsrModel,
+                        fallbackTranscriber = localSherpa,
+                    ).transcribe(segment.samples)
+                } else {
+                    localSherpa.transcribe(segment.samples)
+                }
             }
 
             CaptureMode.ECO -> return
@@ -711,6 +724,15 @@ class CaptureForegroundService : Service() {
             return
         }
 
+        val willPersistVault = prefs.vaultEnabled &&
+            app.entitlementRepository.hasFeature(ProFeature.RAW_AUDIO_VAULT)
+        val stagedOutboxAudio = app.routingEngine.stageOutboxAudioIfNeeded(
+            utteranceId = utteranceId,
+            sourceAudioFile = stagedFile,
+            willPersistInVault = willPersistVault,
+            prefs = prefs,
+        )
+
         val committedAudio = app.audioVaultManager.finalizeUtteranceAudio(
             utteranceId = utteranceId,
             pcm16k = segment.samples,
@@ -721,23 +743,21 @@ class CaptureForegroundService : Service() {
         )
         val persistedVault = committedAudio as? CommittedUtteranceAudio.PersistedInVault
 
-        val entity = TranscriptEntity(
-            id = utteranceId,
+        app.routingEngine.commitAndRouteUtterance(
+            utteranceId = utteranceId,
             createdAtEpochMs = createdAtMs,
             durationMs = segment.durationMs.takeIf { it > 0L } ?: result.audioDurationMs,
-            text = trimmedText,
-            cleanText = trimmedText,
-            matchedPrefixRuleId = null,
+            rawText = trimmedText,
             captureMode = prefs.captureMode.name,
             modelId = result.modelId,
             inferenceMs = result.inferenceMs,
             rtf = result.rtf,
-            audioVaultPath = persistedVault?.file?.absolutePath,
-            audioFormat = persistedVault?.format?.extension,
-            audioBytes = persistedVault?.sizeBytes,
-            routingStatus = TranscriptEntity.ROUTING_LOCAL_ONLY,
+            persistedVaultFile = persistedVault?.file,
+            persistedAudioFormat = persistedVault?.format?.extension,
+            persistedAudioBytes = persistedVault?.sizeBytes,
+            stagedOutboxAudioFile = stagedOutboxAudio,
+            prefs = prefs,
         )
-        app.database.transcriptDao().upsert(entity)
 
         val vaultBytes = app.audioVaultManager.computeVaultUsageBytesBlocking()
         _telemetry.update { snapshot ->
